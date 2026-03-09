@@ -6,6 +6,7 @@ import 'add_expense_page.dart';
 import 'view_expense_page.dart';
 import 'insights_page.dart';
 import '../services/sms_service.dart';
+import 'wishlist_page.dart';
 
 import '../utils/constants.dart';
 
@@ -22,6 +23,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int _currentIndex = 0;
   double balance = 0.0;
+
   bool isLoading = true;
   final String baseUrl = Constants.baseUrl;
   late SmsService _smsService;
@@ -31,6 +33,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     fetchBalance();
+
     _smsService = SmsService(context, widget.userId, onRefresh: fetchBalance);
     _smsService.initListener();
   }
@@ -59,6 +62,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           balance = data['balance'].toDouble();
           isLoading = false;
         });
+      } else {
+        setState(() => isLoading = false);
       }
     } catch (e) {
       setState(() => isLoading = false);
@@ -75,7 +80,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       bottomNavigationBar: _bottomNav(),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: fetchBalance,
+          onRefresh: () async {
+            await fetchBalance();
+          },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(20),
@@ -85,7 +92,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 _header(),
                 const SizedBox(height: 20),
                 _balanceCard(),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 _actionButtons(),
                 const SizedBox(height: 24),
                 _quickInsights(),
@@ -182,8 +189,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   Icon(Icons.add_circle_outline,
                       color: Color(0xFF2FE6D1), size: 32),
                   SizedBox(height: 8),
-                  Text("Add Expense",
-                      style: TextStyle(color: Colors.white)),
+                  Text("Add Expense", style: TextStyle(color: Colors.white)),
                 ],
               ),
             ),
@@ -199,14 +205,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   MaterialPageRoute(builder: (_) => const ViewExpensesPage()),
                 );
                 fetchBalance();
+                //fetchBudgetProgress();
               },
               child: Column(
                 children: const [
-                  Icon(Icons.receipt_long,
-                      color: Color(0xFF2FE6D1), size: 32),
+                  Icon(Icons.receipt_long, color: Color(0xFF2FE6D1), size: 32),
                   SizedBox(height: 8),
-                  Text("View Expenses",
-                      style: TextStyle(color: Colors.white)),
+                  Text("View Expenses", style: TextStyle(color: Colors.white)),
                 ],
               ),
             ),
@@ -224,9 +229,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         const Text(
           "Quick Insights",
           style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w500),
+              color: Colors.white, fontSize: 18, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 12),
         Row(
@@ -237,7 +240,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => InsightsPage(userId: widget.userId)),
+                      MaterialPageRoute(
+                          builder: (_) => InsightsPage(userId: widget.userId)),
                     );
                   },
                   child: Column(
@@ -305,16 +309,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       type: BottomNavigationBarType.fixed,
       selectedItemColor: const Color(0xFF2FE6D1),
       unselectedItemColor: Colors.white38,
-      onTap: (index) {
+      onTap: (index) async {
         if (index == 2) {
-          Navigator.push(
+          await Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const AddExpensePage()),
-          ).then((_) => fetchBalance());
+          );
+          fetchBalance();
         } else if (index == 1) {
-             Navigator.push(
+          Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => InsightsPage(userId: widget.userId)),
+            MaterialPageRoute(
+              builder: (_) => InsightsPage(userId: widget.userId),
+            ),
+          );
+        } else if (index == 3) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => WishlistPage(userId: widget.userId),
+            ),
           );
         } else {
           setState(() => _currentIndex = index);
@@ -332,7 +346,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           label: "",
         ),
         BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_border), label: "Wishlist"),
+            icon: Icon(Icons.favorite_border), label: "Goals"),
         BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: "AI"),
       ],
     );

@@ -56,6 +56,8 @@ class _ViewExpensesPageState extends State<ViewExpensesPage> with WidgetsBinding
               .toList();
           isLoading = false;
         });
+      } else {
+        if (mounted) setState(() => isLoading = false);
       }
     } catch (e) {
       if (mounted) {
